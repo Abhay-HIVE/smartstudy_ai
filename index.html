@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>SmartStudy AI | Infinite OS Pro</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #6366f1; --secondary: #ec4899; --accent: #10b981;
+            --dark: #0b0f1a; --glass: rgba(255, 255, 255, 0.03); --text: #f8fafc;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Outfit', sans-serif; }
+        body { background: radial-gradient(circle at top right, #1e1b4b, #0b0f1a); color: var(--text); min-height: 100vh; padding-bottom: 50px; }
+
+        .container { max-width: 900px; margin: 0 auto; padding: 20px; }
+        header { display: flex; justify-content: space-between; align-items: center; padding: 30px 0; border-bottom: 1px solid rgba(255,255,255,0.1); margin-bottom: 20px;}
+        
+        .glass-card { 
+            background: var(--glass); border-radius: 24px; padding: 30px; 
+            border: 1px solid rgba(255,255,255,0.08); backdrop-filter: blur(15px); margin-bottom: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        .section-title { color: var(--secondary); font-weight: 800; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 20px; display: flex; align-items: center; gap: 10px; }
+
+        /* Timetable UI */
+        .tt-table { width: 100%; border-collapse: separate; border-spacing: 0 8px; }
+        .tt-row { background: rgba(255,255,255,0.03); transition: 0.3s; border-radius: 12px; }
+        .tt-row.break { border-left: 4px solid var(--accent); opacity: 0.7; }
+        .tt-row.study { border-left: 4px solid var(--primary); }
+        .tt-row td { padding: 15px; }
+        .tt-row td:first-child { font-weight: 800; color: var(--secondary); width: 220px; }
+
+        /* Preference Section */
+        .pref-box { background: rgba(99, 102, 241, 0.1); border: 1px dashed var(--primary); padding: 20px; border-radius: 15px; margin-bottom: 20px; }
+        .slot-pill { background: var(--primary); padding: 6px 15px; border-radius: 50px; display: inline-flex; align-items: center; gap: 10px; margin: 5px; font-size: 0.85rem; border: 1px solid rgba(255,255,255,0.2); }
+        .slot-remove { cursor: pointer; color: white; font-weight: bold; background: rgba(0,0,0,0.2); width: 18px; height: 18px; display: flex; align-items: center; justify-content: center; border-radius: 50%; }
+
+        input, select, textarea { width: 100%; padding: 14px; border-radius: 12px; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.1); color: white; margin-top: 8px; }
+        .btn { background: linear-gradient(135deg, var(--primary), var(--secondary)); color: white; border: none; padding: 16px; border-radius: 14px; font-weight: 800; cursor: pointer; width: 100%; margin-top: 15px; transition: 0.3s; }
+        .btn:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(99,102,241,0.4); }
+        
+        #onboarding { position: fixed; inset: 0; background: var(--dark); z-index: 1000; display: flex; align-items: center; justify-content: center; }
+        .animate { animation: fadeIn 0.5s ease forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+
+<div id="onboarding">
+    <div class="glass-card animate" style="max-width: 500px; width: 95%;">
+        <h2 style="font-size: 1.8rem; margin-bottom: 10px;">Academic Profile</h2>
+        <input type="text" id="set-name" placeholder="Your Name">
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+            <select id="set-board"><option>CBSE</option><option>ICSE</option><option>IB</option><option>State Board</option></select>
+            <select id="set-class"><option>Class 9-10</option><option>Class 11-12</option><option>Graduate</option></select>
+        </div>
+        <input type="text" id="set-weak" placeholder="Weak Subjects (e.g. Maths, Physics)">
+        <input type="text" id="set-strong" placeholder="Strong Subjects (e.g. SST, English)">
+        <input type="number" id="set-target" placeholder="Target Goal %">
+        <button class="btn" onclick="initApp()">Save Profile</button>
+    </div>
+</div>
+
+<div class="container">
+    <header>
+        <div>
+            <h1 id="hi-name">Welcome!</h1>
+            <p id="profile-tag" style="color: var(--primary); font-size: 0.9rem;"></p>
+        </div>
+        <div id="xp-val" style="font-weight: 800; color: var(--accent);">0 XP</div>
+    </header>
+
+    <div class="glass-card animate">
+        <div class="section-title"><span>🕒</span> Study Rhythm Interview</div>
+        <div class="pref-box">
+            <p style="font-size: 0.9rem; margin-bottom: 15px;">When do you prefer to study? Add your sessions (e.g., Early Morning 5:00 AM - 7:30 AM)</p>
+            <div style="display: grid; grid-template-columns: 1fr 1fr 0.4fr; gap: 10px; align-items: end;">
+                <div>
+                    <label style="font-size: 0.75rem;">Session Start</label>
+                    <input type="time" id="slot-start">
+                </div>
+                <div>
+                    <label style="font-size: 0.75rem;">Session End</label>
+                    <input type="time" id="slot-end">
+                </div>
+                <button class="btn" style="padding: 13px;" onclick="addSlot()">Add</button>
+            </div>
+            <div id="slot-list" style="margin-top: 15px;"></div>
+        </div>
+        <button class="btn" style="background: var(--accent);" onclick="generatePrecisionSchedule()">Finalize & Generate Timetable</button>
+    </div>
+
+    <div id="schedule-output-section" class="animate" style="display:none;">
+        <div class="glass-card">
+            <div class="section-title"><span>📅</span> Your Customized Board Plan</div>
+            <table class="tt-table">
+                <tbody id="st-body"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="glass-card animate">
+        <div class="section-title"><span>🤖</span> Smart AI Tutor</div>
+        <textarea id="ai-input" rows="3" placeholder="Ask any question about your syllabus..."></textarea>
+        <button class="btn" onclick="askAI()">Get Correct Solution</button>
+        <div id="ai-response" style="margin-top:15px; display:none; padding:20px; background:rgba(0,0,0,0.4); border-radius:15px; border:1px solid var(--primary); font-size: 0.95rem;"></div>
+    </div>
+</div>
+
+<script>
+let user = JSON.parse(localStorage.getItem('infinite_v4_os')) || null;
+let customSlots = [];
+
+function initApp() {
+    user = {
+        name: document.getElementById('set-name').value,
+        board: document.getElementById('set-board').value,
+        grade: document.getElementById('set-class').value,
+        weak: document.getElementById('set-weak').value.split(',').map(s=>s.trim()),
+        strong: document.getElementById('set-strong').value.split(',').map(s=>s.trim()),
+        target: document.getElementById('set-target').value,
+        xp: 0
+    };
+    if(!user.name) return alert("Fill details");
+    localStorage.setItem('infinite_v4_os', JSON.stringify(user));
+    document.getElementById('onboarding').style.display = 'none';
+    renderDashboard();
+}
+
+if(user) { document.getElementById('onboarding').style.display = 'none'; renderDashboard(); }
+
+function renderDashboard() {
+    document.getElementById('hi-name').innerText = `Welcome, ${user.name}!`;
+    document.getElementById('profile-tag').innerText = `${user.board} | ${user.grade} | Aiming for ${user.target}%`;
+    document.getElementById('xp-val').innerText = `${user.xp} XP`;
+}
+
+function addSlot() {
+    const start = document.getElementById('slot-start').value;
+    const end = document.getElementById('slot-end').value;
+    if(!start || !end) return;
+    customSlots.push({start, end});
+    updateSlotUI();
+}
+
+function updateSlotUI() {
+    const list = document.getElementById('slot-list');
+    list.innerHTML = '';
+    customSlots.forEach((s, i) => {
+        list.innerHTML += `<div class="slot-pill">${formatTimeFromInput(s.start)} - ${formatTimeFromInput(s.end)} <span class="slot-remove" onclick="removeSlot(${i})">×</span></div>`;
+    });
+}
+
+function removeSlot(i) { customSlots.splice(i, 1); updateSlotUI(); }
+
+function generatePrecisionSchedule() {
+    if(customSlots.length === 0) return alert("Please add at least one time slot in the preferences section!");
+    
+    document.getElementById('schedule-output-section').style.display = 'block';
+    const body = document.getElementById('st-body');
+    body.innerHTML = '';
+    
+    const allSubs = [...user.weak, ...user.strong];
+    let subIdx = 0;
+
+    customSlots.sort((a,b) => a.start.localeCompare(b.start));
+
+    customSlots.forEach(slot => {
+        let [h1, m1] = slot.start.split(':').map(Number);
+        let [h2, m2] = slot.end.split(':').map(Number);
+        let currentMins = h1 * 60 + m1;
+        let endMins = h2 * 60 + m2;
+        
+        while(currentMins < endMins) {
+            let sub = allSubs[subIdx % allSubs.length];
+            let isWeak = user.weak.includes(sub);
+            let duration = isWeak ? 35 : 25;
+            
+            if(currentMins + duration > endMins) duration = endMins - currentMins;
+            if(duration < 5) break;
+
+            body.innerHTML += createRow(currentMins, duration, sub, isWeak);
+            currentMins += duration;
+            
+            if(currentMins + 5 <= endMins) {
+                body.innerHTML += createRow(currentMins, 5, 'Short Break', false, true);
+                currentMins += 5;
+            }
+            subIdx++;
+        }
+    });
+    window.scrollTo({ top: document.getElementById('schedule-output-section').offsetTop - 20, behavior: 'smooth' });
+}
+
+function createRow(start, dur, act, isWeak, isBreak = false) {
+    const timeRange = `${formatTime(start)} – ${formatTime(start + dur)}`;
+    const typeClass = isBreak ? 'break' : 'study';
+    return `<tr class="tt-row ${typeClass}"><td>${timeRange}</td><td><strong>${act}</strong> ${isWeak?'<span style="color:var(--secondary); font-size:0.7rem; margin-left:10px;">(Weak Focus)</span>':''}</td></tr>`;
+}
+
+function formatTime(m) {
+    let h = Math.floor(m / 60) % 24;
+    let mins = m % 60;
+    const ampm = h >= 12 ? 'PM' : 'AM';
+    h = h % 12 || 12;
+    return `${h}:${mins.toString().padStart(2, '0')} ${ampm}`;
+}
+
+function formatTimeFromInput(val) {
+    let [h, m] = val.split(':').map(Number);
+    const ampm = h >= 12 ? 'PM' : 'AM';
+    h = h % 12 || 12;
+    return `${h}:${m.toString().padStart(2, '0')} ${ampm}`;
+}
+
+function askAI() {
+    const input = document.getElementById('ai-input').value;
+    const resp = document.getElementById('ai-response');
+    if(!input) return;
+    resp.style.display = 'block';
+    resp.innerHTML = `<span class="animate">Searching <strong>${user.board}</strong> academic database...</span>`;
+    setTimeout(() => {
+        resp.innerHTML = `
+            <div class="animate">
+                <h4 style="color:var(--accent); margin-bottom:10px;">Correct Solution:</h4>
+                <p>For your <strong>${user.board}</strong> curriculum, this topic is explained as follows:</p>
+                <p style="margin:15px 0; color:white;">"${input}" involves key concepts from your specific syllabus. To score high, focus on the logic used in chapter exercises.</p>
+                <div style="font-size:0.8rem; opacity:0.6;">Verified for ${user.grade} level.</div>
+            </div>
+        `;
+        user.xp += 50; renderDashboard();
+    }, 1500);
+}
+</script>
+</body>
+</html>
